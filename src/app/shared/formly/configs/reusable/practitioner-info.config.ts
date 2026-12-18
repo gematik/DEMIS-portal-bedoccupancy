@@ -15,7 +15,7 @@
     find details in the "Readme" file.
  */
 
-import { PractitionerInfo } from 'src/api/notification';
+import { ExtendedSalutationEnum } from 'src/app/shared/models/bed-occupancy-form-model';
 import { FormlyConstants } from '../formly-constants';
 import { formlyInputField, formlyRow } from './commons';
 
@@ -29,8 +29,9 @@ export const practitionerInfoFormConfigFields = formlyRow(
       props: {
         label: 'Anrede',
         options: [
-          { value: PractitionerInfo.SalutationEnum.Mrs, label: 'Frau' },
-          { value: PractitionerInfo.SalutationEnum.Mr, label: 'Herr' },
+          { value: ExtendedSalutationEnum.Mrs, label: 'Frau' },
+          { value: ExtendedSalutationEnum.Mr, label: 'Herr' },
+          { value: ExtendedSalutationEnum.None, label: 'Keine Anrede' },
         ],
         attributes: { autocomplete: 'honorific-prefix' },
       },

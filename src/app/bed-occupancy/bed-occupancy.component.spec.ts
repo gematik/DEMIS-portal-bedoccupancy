@@ -95,80 +95,24 @@ describe('BedOccupancyComponent', () => {
         ])
       );
     });
-  });
-
-  describe('onClipboardDataPasted', () => {
-    it('should extract data from clipboard and patch form data', () => {
-      // Arrange
-      const clipboardData = new Map<string, string>([
-        [BedOccupancyQuestionClipboard.ADULTS_OCCUPIED, '10'],
-        [BedOccupancyQuestionClipboard.CHILDREN_OCCUPIED, '5'],
-      ]);
-      const extractedData: BedOccupancyQuestion = {
-        occupiedBeds: {
-          adultsNumberOfBeds: 10,
-          childrenNumberOfBeds: 5,
-        },
-        operableBeds: {
-          adultsNumberOfBeds: 20,
-          childrenNumberOfBeds: 10,
-        },
-      };
-      const getBedOccupancyQuestionSpy = vi.spyOn(clipboardDataService, 'getBedOccupancyQuestionFromClipBoard').mockReturnValue(extractedData);
-      const patchFormDataSpy = vi.spyOn(notificationService, 'patchFormData');
-
-      // Act
-      component.onClipboardDataPasted(clipboardData);
-
-      // Assert
-      expect(getBedOccupancyQuestionSpy).toHaveBeenCalledWith(clipboardData);
-      expect(patchFormDataSpy).toHaveBeenCalledWith({
-        bedOccupancyQuestion: extractedData,
-      });
+    it.each(['Mrs', 'Mr', 'None'])('imports notifier salutation %s without modifying the bed questions', salutation => {
+      const patch = vi.spyOn(notificationService, 'patchFormData');
+      expect(component.importClipboardData(new Map([['N.salutation', salutation]]))).toBe('success');
+      expect(patch).toHaveBeenCalledExactlyOnceWith({ notifierFacility: { contact: { salutation } } });
     });
 
-    it('should handle empty clipboard data', () => {
-      // Arrange
-      const clipboardData = new Map<string, string>();
-      const extractedData: BedOccupancyQuestion = {
-        occupiedBeds: {
-          adultsNumberOfBeds: undefined,
-          childrenNumberOfBeds: undefined,
-        },
-        operableBeds: {},
-      };
-      vi.spyOn(clipboardDataService, 'getBedOccupancyQuestionFromClipBoard').mockReturnValue(extractedData);
-      const patchFormDataSpy = vi.spyOn(notificationService, 'patchFormData');
+    it('rejects invalid salutations but still imports valid bed values', () => {
+      const patch = vi.spyOn(notificationService, 'patchFormData');
+      const data = new Map([['N.salutation', 'W']]);
+      expect(component.importClipboardData(data)).toBe('empty');
+      expect(patch).not.toHaveBeenCalled();
 
-      // Act
-      component.onClipboardDataPasted(clipboardData);
-
-      // Assert
-      expect(patchFormDataSpy).toHaveBeenCalledWith({
-        bedOccupancyQuestion: extractedData,
-      });
-    });
-
-    it('should handle partial clipboard data', () => {
-      // Arrange
-      const clipboardData = new Map<string, string>([[BedOccupancyQuestionClipboard.ADULTS_OCCUPIED, '15']]);
-      const extractedData: BedOccupancyQuestion = {
-        occupiedBeds: {
-          adultsNumberOfBeds: 15,
-          childrenNumberOfBeds: undefined,
-        },
-        operableBeds: {},
-      };
-      vi.spyOn(clipboardDataService, 'getBedOccupancyQuestionFromClipBoard').mockReturnValue(extractedData);
-      const patchFormDataSpy = vi.spyOn(notificationService, 'patchFormData');
-
-      // Act
-      component.onClipboardDataPasted(clipboardData);
-
-      // Assert
-      expect(patchFormDataSpy).toHaveBeenCalledWith({
-        bedOccupancyQuestion: extractedData,
-      });
+      data.set(BedOccupancyQuestionClipboard.ADULTS_OCCUPIED, '12');
+      const bedData = { occupiedBeds: { adultsNumberOfBeds: 12, childrenNumberOfBeds: undefined }, operableBeds: {} };
+      const extract = vi.spyOn(clipboardDataService, 'getBedOccupancyQuestionFromClipBoard').mockReturnValue(bedData);
+      expect(component.importClipboardData(data)).toBe('partial');
+      expect(extract).toHaveBeenCalledExactlyOnceWith(new Map([[BedOccupancyQuestionClipboard.ADULTS_OCCUPIED, '12']]));
+      expect(patch).toHaveBeenCalledExactlyOnceWith({ bedOccupancyQuestion: bedData });
     });
   });
 

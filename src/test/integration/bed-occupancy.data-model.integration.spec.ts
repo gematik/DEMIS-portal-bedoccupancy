@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { from } from 'rxjs';
 import { BedOccupancyStorageService } from 'src/app/shared/services/bed-occupancy-storage.service';
 import { FhirBedOccupancyService } from '../../app/shared/services/fhir-bed-occupancy.service';
 import { BedOccupancyComponent } from '../../app/bed-occupancy/bed-occupancy.component';
@@ -32,6 +33,7 @@ describe('Bed Occupancy - Data Model Tests with playwright', () => {
     fixture = TestBed.createComponent(BedOccupancyComponent);
     vi.spyOn(TestBed.inject(FhirBedOccupancyService), 'transformData');
     vi.spyOn(TestBed.inject(BedOccupancyStorageService), 'setLocalStorageBedOccupancyData');
+    vi.spyOn(window.navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -40,6 +42,7 @@ describe('Bed Occupancy - Data Model Tests with playwright', () => {
 
   afterEach(() => {
     fixture.destroy();
+    vi.restoreAllMocks();
   });
 
   const locate = (selector: string) => {
@@ -66,6 +69,28 @@ describe('Bed Occupancy - Data Model Tests with playwright', () => {
     await expect.element(locate('#btn-send-notification')).toBeEnabled();
   });
 
+  it('should import no salutation together with bed values from the second step', async () => {
+    await selectMatOption('#institutionName', TEST_DATA.hospitalLocation.label);
+    await selectMatOption('#salutation', 'Herr');
+    await userEvent.fill(locate('#firstname'), 'Homer');
+    await userEvent.fill(locate('#lastname'), 'Simpson');
+    await userEvent.fill(locate('input[id*="phoneNo"]'), '0800123456');
+    await userEvent.fill(locate('input[id*="email"]'), 'homer@simpson.com');
+    await userEvent.click(locate('#btn-nav-action-next'));
+
+    vi.spyOn(window.navigator.clipboard, 'readText').mockResolvedValue('URL N.salutation=None&B.adultsOccupied=47');
+    await userEvent.click(locate('#btn-fill-form'));
+
+    expect(fixture.componentInstance.bedOccupancyNotificationService.getFormData().bedOccupancyQuestion.occupiedBeds.adultsNumberOfBeds).toBe(47);
+    const storage = TestBed.inject(BedOccupancyStorageService);
+    vi.spyOn(storage, 'fetchHospitalLocations').mockReturnValue(from(Promise.resolve([TEST_DATA.hospitalLocation])));
+    const loadSavedData = vi.spyOn(storage, 'getLocalStorageBedOccupancyData').mockReturnValue({ contact: { salutation: 'Mr' } });
+    await userEvent.click(locate('#step-label-1'));
+    await fixture.whenStable();
+    expect(loadSavedData).toHaveBeenCalledWith(TEST_DATA.hospitalLocation.ik);
+    await expect.element(locate('#salutation')).toHaveTextContent('Keine Anrede');
+  });
+
   it('should send, when form is filled correctly with the help from the clipboard', async () => {
     // Form page 1
     await selectMatOption('#institutionName', TEST_DATA.hospitalLocation.label);
@@ -75,8 +100,6 @@ describe('Bed Occupancy - Data Model Tests with playwright', () => {
     await userEvent.fill(locate('input[id*="email"]'), 'homer@simpson.com');
 
     await userEvent.click(locate('#btn-nav-action-next'));
-
-    await userEvent.click(locate('#btn-fill-form'));
 
     const clipboardString = 'URL B.adultsOccupied=47&B.childrenOccupied=11&B.adultsOperable=33&B.childrenOperable=5';
     vi.spyOn(window.navigator.clipboard, 'readText').mockReturnValue(Promise.resolve(clipboardString));

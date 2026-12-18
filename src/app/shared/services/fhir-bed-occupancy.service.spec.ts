@@ -85,6 +85,29 @@ describe('FhirBedOccupancyService', () => {
     httpMock.verify();
   });
 
+  it.each([
+    ['None', undefined],
+    ['Mrs', 'Mrs'],
+    ['Mr', 'Mr'],
+  ] as const)('maps form salutation %s to %s in the outgoing JSON', (salutation, expectedSalutation) => {
+    const model: BedOccupancyFormModel = {
+      notifierFacility: { contact: { salutation, firstname: 'Homer', lastname: 'Simpson' } },
+      bedOccupancyQuestion: {},
+    };
+
+    service.submitNotification(service.transformData(model));
+
+    const request = httpMock.expectOne(environment.pathToBedOccupancy);
+    const payload = JSON.parse(request.request.body) as BedOccupancy;
+    expect(payload.notifierFacility.contact).toStrictEqual({
+      firstname: 'Homer',
+      lastname: 'Simpson',
+      ...(expectedSalutation !== undefined && { salutation: expectedSalutation }),
+    });
+    expect(model.notifierFacility.contact.salutation).toBe(salutation);
+    request.flush({ message: 'Test-only response' }, { status: 400, statusText: 'Bad Request' });
+  });
+
   it.each(['', 'honeypot-probe'])('preserves honeypot value "%s" in the outgoing JSON request', honeypotValue => {
     const model: BedOccupancyFormModel = {
       notifierFacility: {

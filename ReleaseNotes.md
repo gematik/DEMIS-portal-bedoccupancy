@@ -2,6 +2,10 @@
 
 # Release portal-bedoccupancy
 
+## Release 1.7.10
+- Updated minor/patch versions of dependencies
+- Added "Keine Anrede" as a salutation option, including clipboard import via `N.salutation=None`
+
 ## Release 1.7.9
 - Improved screen reader support (FEATURE_FLAG_BED_INPUT_TEXTS)
 - Removed FEATURE_FLAG_FOOTER_LINKS_CORRECTION

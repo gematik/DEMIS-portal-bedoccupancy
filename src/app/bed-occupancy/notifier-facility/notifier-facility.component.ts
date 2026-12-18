@@ -72,8 +72,11 @@ export class NotifierFacilityComponent extends StepContentComponent<void> implem
           const localStorageData = this.bedOccupancyStorageService.getLocalStorageBedOccupancyData(this.IkNumber);
           if (localStorageData !== null && localStorageData !== undefined) {
             const loadedData = localStorageData;
+            // A clipboard import on the second step can be newer than the stored salutation.
+            const currentSalutation = this.notificationService.notifierFacilityGroup.get('contact.salutation')?.value;
             const notifierFacilityDataFromLocalStorage: NotifierFacilityFormModel = {
               ...loadedData,
+              ...(currentSalutation != null && { contact: { ...loadedData.contact, salutation: currentSalutation } }),
               address: {
                 ...loadedData.address,
                 country: 'DE', //DEMIS-1801: overwrite old countryCode from storage
