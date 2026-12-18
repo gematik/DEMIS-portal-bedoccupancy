@@ -26,7 +26,7 @@ import { NotifierFacilityComponent } from './notifier-facility.component';
 import { BedOccupancyStorageService } from '../../shared/services/bed-occupancy-storage.service';
 import { HospitalLocation } from '../../shared/models/hospital-location';
 import { BedOccupancyNotifierFacility } from '../../../api/notification';
-import { FormGroup } from '@angular/forms';
+import { FormControl, FormGroup } from '@angular/forms';
 import { BedOccupancyNotificationService } from '../services/bed-occupancy-notification.service';
 import { BedOccupancyConstants } from '../common/bed-occupancy-constants';
 
@@ -196,6 +196,20 @@ describe('NotifierFacilityComponent', () => {
             },
           },
         },
+        { markAsTouched: false }
+      );
+    });
+
+    it('preserves the current salutation when reloading saved notifier data', () => {
+      fetchHospitalLocationsSpy.mockReturnValue(of([TEST_DATA.hospitalLocation]));
+      getLocalStorageBedOccupancyDataSpy.mockReturnValue({ contact: { salutation: 'Mr', firstname: 'Homer' } });
+      const notificationService = TestBed.inject(BedOccupancyNotificationService);
+      notificationService.notifierFacilityGroup.addControl('contact', new FormGroup({ salutation: new FormControl('None') }));
+
+      component.ngOnInit();
+
+      expect(notificationService.patchFormData).toHaveBeenCalledWith(
+        { notifierFacility: expect.objectContaining({ contact: { salutation: 'None', firstname: 'Homer' } }) },
         { markAsTouched: false }
       );
     });

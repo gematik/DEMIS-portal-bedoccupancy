@@ -15,7 +15,7 @@
     find details in the "Readme" file.
  */
 
-import { BedOccupancyNotifierFacility, BedOccupancyQuestion, ContactPointInfo, FacilityInfo } from 'src/api/notification';
+import { BedOccupancyNotifierFacility, BedOccupancyQuestion, ContactPointInfo, FacilityInfo, PractitionerInfo } from 'src/api/notification';
 
 /**
  * Recursively optional variant of `T`. Formly models are filled in step by step,
@@ -32,7 +32,16 @@ export type FacilityInfoFormModel = DeepPartial<FacilityInfo> & {
   ikNumber?: string;
 };
 
-export type NotifierFacilityFormModel = DeepPartial<Omit<BedOccupancyNotifierFacility, 'contacts' | 'facilityInfo'>> & {
+// 'None' is hardcoded and not in the enum because it's only needed for the frontend
+export const ExtendedSalutationEnum = {
+  ...PractitionerInfo.SalutationEnum,
+  None: 'None' as ExtendedSalutationType,
+};
+
+export type ExtendedSalutationType = PractitionerInfo.SalutationEnum | 'None';
+
+export type NotifierFacilityFormModel = DeepPartial<Omit<BedOccupancyNotifierFacility, 'contact' | 'contacts' | 'facilityInfo'>> & {
+  contact?: Omit<DeepPartial<PractitionerInfo>, 'salutation'> & { salutation?: ExtendedSalutationType };
   contacts?: ContactPointInfo[] | ContactsFormModel;
   facilityInfo?: FacilityInfoFormModel;
 };

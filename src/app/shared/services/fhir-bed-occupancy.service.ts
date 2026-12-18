@@ -24,7 +24,7 @@ import { ErrorMessage, MessageDialogService, SubmitDialogProps, trimStrings } fr
 import { environment } from '../../../environments/environment';
 import { FileService } from './file.service';
 import { finalize } from 'rxjs/operators';
-import { BedOccupancyFormModel } from '../models/bed-occupancy-form-model';
+import { BedOccupancyFormModel, ExtendedSalutationEnum } from '../models/bed-occupancy-form-model';
 
 @Injectable({
   providedIn: 'root',
@@ -47,12 +47,16 @@ export class FhirBedOccupancyService {
   transformData(originalData: BedOccupancyFormModel): BedOccupancy {
     //contacts (backend) is expecting an array and not like the datamodel is provided an object.
 
-    const contacts = originalData.notifierFacility.contacts;
+    const { contact, contacts } = originalData.notifierFacility;
     const transformedContacts = Array.isArray(contacts) ? contacts : [...(contacts?.phoneNumbers || []), ...(contacts?.emailAddresses || [])];
 
     return {
       notifierFacility: {
         ...originalData.notifierFacility,
+        contact: contact && {
+          ...contact,
+          salutation: contact.salutation === ExtendedSalutationEnum.None ? undefined : contact.salutation,
+        },
         contacts: transformedContacts,
       },
       bedOccupancyQuestion: originalData.bedOccupancyQuestion,

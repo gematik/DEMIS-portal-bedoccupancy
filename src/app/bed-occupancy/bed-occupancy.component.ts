@@ -29,11 +29,12 @@ import { NotifierFacilityComponent } from './notifier-facility/notifier-facility
 import { BedOccupancyQuestionComponent } from './bed-occupancy-question/bed-occupancy-question.component';
 import { getStepData } from './step-data';
 import { BedOccupancyClipboardDataService } from '../bed-occupancy/services/clipboard/bed-occupancy-clipboard-data.service';
-import { BedOccupancyQuestionClipboard } from './services/clipboard/clipboard-enums';
+import { BedOccupancyQuestionClipboard, NOTIFIER_SALUTATION_CLIPBOARD_KEY } from './services/clipboard/clipboard-enums';
 import { HexhexbuttonComponent } from '../shared/components/hexhexbutton/hexhexbutton.component';
 import { bedOccupancyDummyData } from '../bed-occupancy/common/dummyData';
 import { FormlyModule } from '@ngx-formly/core';
 import { environment } from 'src/environments/environment';
+import { ExtendedSalutationEnum } from '../shared/models/bed-occupancy-form-model';
 
 @Component({
   selector: 'app-bed-occupancy',
@@ -48,12 +49,18 @@ export class BedOccupancyComponent implements OnInit {
   readonly isPortalBedTextEnabled = environment.bedOccupancyConfig?.featureFlags?.FEATURE_FLAG_PORTAL_BED_TEXT ?? false;
   readonly importClipboardData = (clipboardData: Map<string, string>): ClipboardImportResult => {
     const bedKeys = new Set<string>(Object.values(BedOccupancyQuestionClipboard));
-    const usableData = new Map(Array.from(clipboardData).filter(([key]) => bedKeys.has(key)));
-    if (usableData.size === 0) {
+    const bedData = new Map(Array.from(clipboardData).filter(([key]) => bedKeys.has(key)));
+    const salutation = Object.values(ExtendedSalutationEnum).find(value => value === clipboardData.get(NOTIFIER_SALUTATION_CLIPBOARD_KEY));
+    const importedCount = bedData.size + (salutation === undefined ? 0 : 1);
+    if (importedCount === 0) {
       return 'empty';
     }
-    this.onClipboardDataPasted(usableData);
-    return usableData.size === clipboardData.size ? 'success' : 'partial';
+
+    this.bedOccupancyNotificationService.patchFormData({
+      ...(bedData.size > 0 && { bedOccupancyQuestion: this.bedOccupancyClipboardDataService.getBedOccupancyQuestionFromClipBoard(bedData) }),
+      ...(salutation !== undefined && { notifierFacility: { contact: { salutation } } }),
+    });
+    return importedCount === clipboardData.size ? 'success' : 'partial';
   };
 
   private readonly stepContents = computed(() => [
@@ -71,11 +78,6 @@ export class BedOccupancyComponent implements OnInit {
   ngOnInit(): void {
     // no validation errors should be shown when first visiting the component
     this.bedOccupancyNotificationService.resetVisitedFlags();
-  }
-
-  onClipboardDataPasted(clipboardData: Map<string, string>) {
-    const data = this.bedOccupancyClipboardDataService.getBedOccupancyQuestionFromClipBoard(clipboardData);
-    this.bedOccupancyNotificationService.patchFormData({ bedOccupancyQuestion: data });
   }
 
   handleHexHexChange() {
